@@ -5,7 +5,7 @@ pipeline {
     stages {
         stage('Source') {
             steps {
-                git 'https://github.com/andresmunozl/proyectopruebaunirjenkins.git'
+                git url: 'https://github.com/andresmunozl/proyectopruebaunirjenkins.git', branch: 'main'
             }
         }
         stage('Build') {
@@ -43,13 +43,15 @@ pipeline {
     }
     post {
         always {
-            node {
+            node('docker') {
                 junit testResults: 'results/unit_result.xml', allowEmptyResults: true
                 cleanWs()
             }
         }
         failure {
-            echo 'El pipeline ha terminado en FAILURE: revisa la etapa marcada en rojo.'
+            
+            echo "ASUNTO DEL CORREO: El trabajo ha terminado con fallo - ejecución #${env.BUILD_NUMBER}"
+            echo "CUERPO DEL CORREO: El trabajo ${env.JOB_NAME}, ejecución número ${env.BUILD_NUMBER}, ha terminado con FALLO."
         }
     }
 }
