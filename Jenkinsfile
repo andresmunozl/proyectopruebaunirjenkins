@@ -16,20 +16,26 @@ pipeline {
         }
         stage('Unit tests') {
             steps {
-                sh 'make test-unit'
-                archiveArtifacts artifacts: 'results/*.xml'
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh 'make test-unit'
+                }
+                archiveArtifacts artifacts: 'results/*.xml', allowEmptyArchive: true
             }
         }
         stage('API tests') {
             steps {
-                sh 'make test-api'
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh 'make test-api'
+                }
                 junit testResults: 'results/api_result.xml', allowEmptyResults: true
                 archiveArtifacts artifacts: 'results/api_result.xml', allowEmptyArchive: true
             }
         }
         stage('E2E tests') {
             steps {
-                sh 'make test-e2e'
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh 'make test-e2e'
+                }
                 junit testResults: 'results/cypress_result.xml', allowEmptyResults: true
                 archiveArtifacts artifacts: 'results/cypress_result.xml', allowEmptyArchive: true
             }
@@ -37,8 +43,13 @@ pipeline {
     }
     post {
         always {
-            junit testResults: 'results/unit_result.xml', allowEmptyResults: true
-            cleanWs()
+            node {
+                junit testResults: 'results/unit_result.xml', allowEmptyResults: true
+                cleanWs()
+            }
+        }
+        failure {
+            echo 'El pipeline ha terminado en FAILURE: revisa la etapa marcada en rojo.'
         }
     }
 }
